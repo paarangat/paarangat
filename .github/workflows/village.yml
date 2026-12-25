@@ -1,0 +1,34 @@
+name: village
+
+# Redraws the year of contributions and puts up the banner for the season.
+on:
+  schedule:
+    - cron: "45 20 * * *" # 2:15 am in Delhi
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["village/**", ".github/workflows/village.yml"]
+
+permissions:
+  contents: write
+
+concurrency: village
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --test village/build.test.mjs
+      - run: node village/build.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Save the new pictures
+        run: |
+          git add assets
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Redraw the village"
+          git push
